@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Estimation pédagogique du risque de diabète à partir d'un modèle XGBoost.">
+    <title>Estimation du risque de diabète</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="page">
+        <section class="card" aria-labelledby="page-title">
+            <header class="page-header">
+                <p class="eyebrow">Outil d’estimation</p>
+                <h1 id="page-title"><span aria-hidden="true">🩺</span> Risque de diabète</h1>
+                <p class="intro">
+                    Renseignez les mesures pour savoir si le modèle estime un risque élevé.
+                </p>
+                <p class="notice">
+                    Cette estimation ne constitue pas un diagnostic médical. Pour toute question de santé,
+                    consultez un professionnel de santé.
+                </p>
+                <p class="threshold">
+                    Seuil de décision :
+                    <strong>
+                        {% if threshold is not none %}
+                            {{ "%.2f"|format(threshold) }}
+                        {% else %}
+                            indisponible
+                        {% endif %}
+                    </strong>
+                </p>
+            </header>
+
+            {% if error %}
+                <div class="message error" role="alert">{{ error }}</div>
+            {% endif %}
+
+            <form action="{{ url_for('predict_form') }}" method="post">
+                <div class="fields">
+                    <div class="field">
+                        <label for="Pregnancies">Nombre de grossesses</label>
+                        <input id="Pregnancies" name="Pregnancies" type="number" min="0" step="1"
+                               inputmode="numeric" required
+                               value="{{ form_data.get('Pregnancies', 2) if form_data else 2 }}">
+                    </div>
+                    <div class="field">
+                        <label for="Glucose">Glycémie <span>(mg/dL)</span></label>
+                        <input id="Glucose" name="Glucose" type="number" min="0" step="0.1"
+                               inputmode="decimal" required
+                               value="{{ form_data.get('Glucose', 120) if form_data else 120 }}">
+                    </div>
+                    <div class="field">
+                        <label for="BloodPressure">Pression artérielle <span>(mm Hg)</span></label>
+                        <input id="BloodPressure" name="BloodPressure" type="number" min="0" step="0.1"
+                               inputmode="decimal" required
+                               value="{{ form_data.get('BloodPressure', 70) if form_data else 70 }}">
+                    </div>
+                    <div class="field">
+                        <label for="SkinThickness">Épaisseur du pli cutané <span>(mm)</span></label>
+                        <input id="SkinThickness" name="SkinThickness" type="number" min="0" step="0.1"
+                               inputmode="decimal" required
+                               value="{{ form_data.get('SkinThickness', 25) if form_data else 25 }}">
+                    </div>
+                    <div class="field">
+                        <label for="Insulin">Insuline <span>(µU/mL)</span></label>
+                        <input id="Insulin" name="Insulin" type="number" min="0" step="0.1"
+                               inputmode="decimal" required
+                               value="{{ form_data.get('Insulin', 100) if form_data else 100 }}">
+                    </div>
+                    <div class="field">
+                        <label for="BMI">Indice de masse corporelle <span>(kg/m²)</span></label>
+                        <input id="BMI" name="BMI" type="number" min="0" step="0.1"
+                               inputmode="decimal" required
+                               value="{{ form_data.get('BMI', 30) if form_data else 30 }}">
+                    </div>
+                    <div class="field">
+                        <label for="DiabetesPedigreeFunction">Fonction pedigree du diabète</label>
+                        <input id="DiabetesPedigreeFunction" name="DiabetesPedigreeFunction"
+                               type="number" min="0" step="0.001" inputmode="decimal" required
+                               value="{{ form_data.get('DiabetesPedigreeFunction', 0.5) if form_data else 0.5 }}">
+                    </div>
+                    <div class="field">
+                        <label for="Age">Âge <span>(années)</span></label>
+                        <input id="Age" name="Age" type="number" min="1" step="1"
+                               inputmode="numeric" required
+                               value="{{ form_data.get('Age', 40) if form_data else 40 }}">
+                    </div>
+                </div>
+                <button class="submit-button" type="submit">Calculer l’estimation</button>
+            </form>
+
+            {% if prediction %}
+                <section class="result {{ 'high-risk' if is_high_risk else 'low-risk' }}"
+                         aria-live="polite" aria-labelledby="result-title">
+                    <h2 id="result-title">{{ prediction }}</h2>
+                    <p>Le modèle estime un risque {{ "élevé" if is_high_risk else "faible" }}.</p>
+                    <p>Probabilité estimée : <strong>{{ probability }}</strong></p>
+                </section>
+            {% endif %}
+        </section>
+        <footer class="page-footer">
+            Résultat fourni à titre informatif uniquement.
+        </footer>
+    </main>
+</body>
+</html>
